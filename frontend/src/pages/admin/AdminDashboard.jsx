@@ -108,9 +108,7 @@ function AdminDashboard() {
         <div className="col-md-6 col-xl-3">
           <div className="card border-0 shadow-sm rounded-4 h-100">
             <div className="card-body p-4 d-flex flex-column">
-              <h4 className="fw-bold">
-                Reportes
-              </h4>
+              <h4 className="fw-bold">Reportes</h4>
 
               <p className="text-muted flex-grow-1">
                 Consulta estadísticas generales del sistema.
@@ -140,9 +138,7 @@ function AdminDashboard() {
                   Backend
                 </strong>
 
-                <span className="text-muted">
-                  Conectado
-                </span>
+                <span className="text-muted">Conectado</span>
               </div>
             </div>
 

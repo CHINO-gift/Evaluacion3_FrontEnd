@@ -106,7 +106,7 @@ export async function changeSportStatus(id, status) {
     throw new Error(
       getErrorMessage(
         result,
-        'Error al cambiar el estado del deporte',
+        'Error al actualizar el estado del deporte',
       ),
     )
   }

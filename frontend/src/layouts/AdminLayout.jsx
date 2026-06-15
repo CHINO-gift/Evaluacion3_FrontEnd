@@ -20,8 +20,8 @@ function AdminLayout({ children }) {
   }
 
   return (
-    <div className="container-fluid">
-      <div className="row min-vh-100">
+    <div className="container-fluid px-0">
+      <div className="row g-0 min-vh-100">
         <aside className="col-12 col-lg-3 col-xl-2 bg-danger text-white p-4 d-flex flex-column shadow">
           <div className="text-center border-bottom pb-4 mb-4">
             <img

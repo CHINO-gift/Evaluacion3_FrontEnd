@@ -15,9 +15,9 @@ function SportFormModal({
 }) {
   const [formData, setFormData] = useState({
     name: '',
-    description: '',
-    category: '',
-    isActive: true,
+    objective: '',
+    duration: '',
+    status: true,
   })
 
   const [error, setError] = useState('')
@@ -27,16 +27,16 @@ function SportFormModal({
     if (selectedSport) {
       setFormData({
         name: selectedSport.name || '',
-        description: selectedSport.description || '',
-        category: selectedSport.category || '',
-        isActive: selectedSport.is_active ?? true,
+        objective: selectedSport.objective || '',
+        duration: selectedSport.duration || '',
+        status: Boolean(selectedSport.status),
       })
     } else {
       setFormData({
         name: '',
-        description: '',
-        category: '',
-        isActive: true,
+        objective: '',
+        duration: '',
+        status: true,
       })
     }
 
@@ -58,11 +58,21 @@ function SportFormModal({
     setError('')
 
     const name = formData.name.trim()
-    const description = formData.description.trim()
-    const category = formData.category.trim()
+    const objective = formData.objective.trim()
+    const duration = Number(formData.duration)
 
-    if (!name || !description || !category) {
-      setError('Debe completar todos los campos.')
+    if (!name) {
+      setError('El nombre es obligatorio.')
+      return
+    }
+
+    if (!objective) {
+      setError('El objetivo es obligatorio.')
+      return
+    }
+
+    if (!formData.duration) {
+      setError('La duración es obligatoria.')
       return
     }
 
@@ -71,13 +81,15 @@ function SportFormModal({
       return
     }
 
-    if (description.length < 5) {
-      setError('La descripción debe tener al menos 5 caracteres.')
+    if (objective.length < 5) {
+      setError('El objetivo debe tener al menos 5 caracteres.')
       return
     }
 
-    if (category.length < 3) {
-      setError('La categoría debe tener al menos 3 caracteres.')
+    if (!Number.isInteger(duration) || duration <= 0) {
+      setError(
+        'La duración debe ser un número entero mayor que cero.',
+      )
       return
     }
 
@@ -86,9 +98,9 @@ function SportFormModal({
 
       await onSave({
         name,
-        description,
-        category,
-        is_active: formData.isActive,
+        objective,
+        duration,
+        status: formData.status,
       })
     } catch {
       setSaving(false)
@@ -120,48 +132,50 @@ function SportFormModal({
               name="name"
               value={formData.name}
               onChange={handleChange}
-              placeholder="Ejemplo: Fútbol"
+              placeholder="Ejemplo: Natación"
               disabled={saving}
             />
           </Form.Group>
 
           <Form.Group className="mb-3">
-            <Form.Label>Categoría</Form.Label>
-
-            <Form.Control
-              type="text"
-              name="category"
-              value={formData.category}
-              onChange={handleChange}
-              placeholder="Ejemplo: Deporte colectivo"
-              disabled={saving}
-            />
-          </Form.Group>
-
-          <Form.Group className="mb-3">
-            <Form.Label>Descripción</Form.Label>
+            <Form.Label>Objetivo</Form.Label>
 
             <Form.Control
               as="textarea"
               rows={4}
-              name="description"
-              value={formData.description}
+              name="objective"
+              value={formData.objective}
               onChange={handleChange}
-              placeholder="Ingrese una descripción"
+              placeholder="Ingrese el objetivo principal"
+              disabled={saving}
+            />
+          </Form.Group>
+
+          <Form.Group className="mb-3">
+            <Form.Label>Duración en minutos</Form.Label>
+
+            <Form.Control
+              type="number"
+              name="duration"
+              min="1"
+              step="1"
+              value={formData.duration}
+              onChange={handleChange}
+              placeholder="Ejemplo: 60"
               disabled={saving}
             />
           </Form.Group>
 
           <Form.Check
             type="switch"
-            id="sportStatus"
-            name="isActive"
+            id="sportFormStatus"
+            name="status"
             label={
-              formData.isActive
+              formData.status
                 ? 'Deporte activo'
                 : 'Deporte inactivo'
             }
-            checked={formData.isActive}
+            checked={formData.status}
             onChange={handleChange}
             disabled={saving}
           />

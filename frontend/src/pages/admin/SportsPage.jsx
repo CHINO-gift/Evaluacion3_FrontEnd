@@ -3,6 +3,7 @@ import { Form } from 'react-bootstrap'
 import Swal from 'sweetalert2'
 import SportFormModal from '../../components/sports/SportFormModal'
 import {
+  changeSportStatus,
   createSport,
   deleteSport,
   getSports,
@@ -16,9 +17,9 @@ function SportsPage() {
   const [showModal, setShowModal] = useState(false)
   const [selectedSport, setSelectedSport] = useState(null)
 
-  const loadSports = async (showRefreshMessage = false) => {
+  const loadSports = async (showMessage = false) => {
     try {
-      if (showRefreshMessage) {
+      if (showMessage) {
         setRefreshing(true)
       } else {
         setLoading(true)
@@ -27,17 +28,17 @@ function SportsPage() {
       const data = await getSports()
       setSports(Array.isArray(data) ? data : [])
 
-      if (showRefreshMessage) {
-        Swal.fire({
+      if (showMessage) {
+        await Swal.fire({
           title: 'Listado actualizado',
-          text: 'Los deportes fueron actualizados correctamente.',
+          text: 'La información fue consultada nuevamente.',
           icon: 'success',
           confirmButtonText: 'Aceptar',
           confirmButtonColor: '#dc3545',
         })
       }
     } catch (error) {
-      Swal.fire({
+      await Swal.fire({
         title: 'Error',
         text: error.message,
         icon: 'error',
@@ -74,13 +75,28 @@ function SportsPage() {
 
     try {
       if (isEditing) {
-        await updateSport(selectedSport.id, sportData)
+        const updatedSport = await updateSport(
+          selectedSport.id,
+          sportData,
+        )
+
+        setSports((currentSports) =>
+          currentSports.map((sport) =>
+            sport.id === selectedSport.id
+              ? updatedSport
+              : sport,
+          ),
+        )
       } else {
-        await createSport(sportData)
+        const createdSport = await createSport(sportData)
+
+        setSports((currentSports) => [
+          ...currentSports,
+          createdSport,
+        ])
       }
 
       handleCloseModal()
-      await loadSports()
 
       await Swal.fire({
         title: isEditing
@@ -108,7 +124,7 @@ function SportsPage() {
 
   const handleDeleteSport = async (sport) => {
     const confirmation = await Swal.fire({
-      title: '¿Eliminar deporte?',
+      title: '¿Está seguro de eliminar este deporte?',
       text: `Se eliminará ${sport.name}.`,
       icon: 'warning',
       showCancelButton: true,
@@ -123,9 +139,14 @@ function SportsPage() {
 
     try {
       await deleteSport(sport.id)
-      await loadSports()
 
-      Swal.fire({
+      setSports((currentSports) =>
+        currentSports.filter(
+          (currentSport) => currentSport.id !== sport.id,
+        ),
+      )
+
+      await Swal.fire({
         title: 'Deporte eliminado',
         text: 'El deporte fue eliminado correctamente.',
         icon: 'success',
@@ -133,7 +154,7 @@ function SportsPage() {
         confirmButtonColor: '#dc3545',
       })
     } catch (error) {
-      Swal.fire({
+      await Swal.fire({
         title: 'Error',
         text: error.message,
         icon: 'error',
@@ -144,28 +165,23 @@ function SportsPage() {
   }
 
   const handleStatusChange = async (sport) => {
-    const newStatus = !sport.is_active
+    const newStatus = !Boolean(sport.status)
 
     try {
-      await updateSport(sport.id, {
-        name: sport.name,
-        description: sport.description,
-        category: sport.category,
-        is_active: newStatus,
-      })
+      const updatedSport = await changeSportStatus(
+        sport.id,
+        newStatus,
+      )
 
       setSports((currentSports) =>
         currentSports.map((currentSport) =>
           currentSport.id === sport.id
-            ? {
-                ...currentSport,
-                is_active: newStatus,
-              }
+            ? updatedSport
             : currentSport,
         ),
       )
 
-      Swal.fire({
+      await Swal.fire({
         title: 'Estado actualizado',
         text: newStatus
           ? 'El deporte fue activado.'
@@ -175,7 +191,7 @@ function SportsPage() {
         confirmButtonColor: '#dc3545',
       })
     } catch (error) {
-      Swal.fire({
+      await Swal.fire({
         title: 'Error',
         text: error.message,
         icon: 'error',
@@ -185,8 +201,41 @@ function SportsPage() {
     }
   }
 
+  const formatCreatedAt = (createdAt) => {
+    if (!createdAt) {
+      return 'Fecha no disponible'
+    }
+
+    const date = new Date(createdAt)
+
+    if (Number.isNaN(date.getTime())) {
+      return 'Fecha no disponible'
+    }
+
+    const months = [
+      'Enero',
+      'Febrero',
+      'Marzo',
+      'Abril',
+      'Mayo',
+      'Junio',
+      'Julio',
+      'Agosto',
+      'Septiembre',
+      'Octubre',
+      'Noviembre',
+      'Diciembre',
+    ]
+
+    const day = String(date.getUTCDate()).padStart(2, '0')
+    const month = months[date.getUTCMonth()]
+    const year = date.getUTCFullYear()
+
+    return `${day} de ${month} de ${year}`
+  }
+
   const activeCount = sports.filter(
-    (sport) => sport.is_active,
+    (sport) => Boolean(sport.status),
   ).length
 
   const inactiveCount = sports.length - activeCount
@@ -202,7 +251,7 @@ function SportsPage() {
               </h1>
 
               <p className="text-muted fs-5 mb-0">
-                Crea, edita y administra los deportes del sistema.
+                Administra los deportes registrados en SportClub.
               </p>
             </div>
 
@@ -235,7 +284,6 @@ function SportsPage() {
               <h2 className="text-danger fw-bold">
                 {sports.length}
               </h2>
-
               <p className="text-muted mb-0">
                 Total de deportes
               </p>
@@ -249,7 +297,6 @@ function SportsPage() {
               <h2 className="text-success fw-bold">
                 {activeCount}
               </h2>
-
               <p className="text-muted mb-0">
                 Deportes activos
               </p>
@@ -263,7 +310,6 @@ function SportsPage() {
               <h2 className="text-secondary fw-bold">
                 {inactiveCount}
               </h2>
-
               <p className="text-muted mb-0">
                 Deportes inactivos
               </p>
@@ -290,7 +336,7 @@ function SportsPage() {
           </div>
         </div>
       ) : sports.length === 0 ? (
-        <div className="alert alert-danger">
+        <div className="alert alert-warning">
           No hay deportes registrados.
         </div>
       ) : (
@@ -303,29 +349,36 @@ function SportsPage() {
               <div className="card border-0 shadow-sm rounded-4 h-100">
                 <div className="card-body p-4 d-flex flex-column">
                   <div className="d-flex justify-content-between align-items-start gap-3 mb-3">
-                    <div>
-                      <h4 className="fw-bold mb-1">
-                        {sport.name}
-                      </h4>
-
-                      <span className="badge bg-danger">
-                        {sport.category}
-                      </span>
-                    </div>
+                    <h4 className="fw-bold mb-0">
+                      {sport.name}
+                    </h4>
 
                     <span
                       className={
-                        sport.is_active
+                        Boolean(sport.status)
                           ? 'badge bg-success'
                           : 'badge bg-secondary'
                       }
                     >
-                      {sport.is_active ? 'Activo' : 'Inactivo'}
+                      {Boolean(sport.status)
+                        ? 'Activo'
+                        : 'Inactivo'}
                     </span>
                   </div>
 
                   <p className="text-muted flex-grow-1">
-                    {sport.description}
+                    <strong>Objetivo:</strong>{' '}
+                    {sport.objective}
+                  </p>
+
+                  <p className="mb-2">
+                    <strong>Duración:</strong>{' '}
+                    {sport.duration} minutos
+                  </p>
+
+                  <p className="mb-3">
+                    <strong>Fecha de creación:</strong>{' '}
+                    {formatCreatedAt(sport.created_at)}
                   </p>
 
                   <div className="border rounded-3 p-3 mb-3">
@@ -333,12 +386,14 @@ function SportsPage() {
                       type="switch"
                       id={`sportStatus-${sport.id}`}
                       label={
-                        sport.is_active
-                          ? 'Deporte habilitado'
-                          : 'Deporte deshabilitado'
+                        Boolean(sport.status)
+                          ? 'Deporte activo'
+                          : 'Deporte inactivo'
                       }
-                      checked={Boolean(sport.is_active)}
-                      onChange={() => handleStatusChange(sport)}
+                      checked={Boolean(sport.status)}
+                      onChange={() =>
+                        handleStatusChange(sport)
+                      }
                     />
                   </div>
 
