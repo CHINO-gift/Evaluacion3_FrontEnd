@@ -90,5 +90,26 @@ export async function deleteSport(id) {
     )
   }
 
+  return result
+}
+
+export async function changeSportStatus(id, status) {
+  const response = await fetch(`${API_URL}/sports/${id}/status`, {
+    method: 'PATCH',
+    headers: getAuthHeaders(),
+    body: JSON.stringify({ status }),
+  })
+
+  const result = await response.json()
+
+  if (!response.ok) {
+    throw new Error(
+      getErrorMessage(
+        result,
+        'Error al cambiar el estado del deporte',
+      ),
+    )
+  }
+
   return result.data
 }
